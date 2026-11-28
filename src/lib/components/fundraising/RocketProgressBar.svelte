@@ -23,6 +23,8 @@
 	let { overview, class: className = '' }: { overview: DonationsOverview; class?: string } =
 		$props();
 
+	// how much further each goal after the event's own is
+	const STAGE_GOAL = 1000;
 	const emptyImage = 'data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=';
 	let advancingProgressBar = false;
 	let destroyed = false;
@@ -38,7 +40,7 @@
 		intro.target = 1;
 	});
 
-	const currentGoal = $derived(fundraisingState.current.stage === 0 ? overview.goal : 1000);
+	const currentGoal = $derived(fundraisingState.current.stage === 0 ? overview.goal : STAGE_GOAL);
 	const goalPercentage = $derived(
 		(fundraisingState.current.progressBar.raised / currentGoal) * 100
 	);
@@ -48,14 +50,34 @@
 	$effect(() => {
 		const { goal, raised } = overview;
 		untrack(() => {
-			if (goal && fundraisingState.current.sumGoal === 0) {
-				fundraisingState.current.sumGoal = goal;
-			}
+			if (goal) syncGoal(goal);
 			if (raised > fundraisingState.current.progressBar.sumRaised) {
 				advanceProgressBar();
 			}
 		});
 	});
+
+	/**
+	 * Moves the saved progress onto the event's goal when it's first known, or changed on DWB:
+	 * what's been raised is kept, but its stage and place in the bar depend on the goal.
+	 */
+	function syncGoal(goal: number) {
+		const { sumGoal, stage: savedStage, progressBar } = fundraisingState.current;
+		// the event's goal the saved progress is for: each stage since has added to it
+		if (sumGoal - savedStage * STAGE_GOAL === goal) return;
+
+		const { sumRaised } = progressBar;
+		const pastGoal = sumRaised - goal;
+		const stage = pastGoal < 0 ? 0 : Math.floor(pastGoal / STAGE_GOAL) + 1;
+		// saved in one go, so other pages never see the new goal with the old progress
+		fundraisingState.current = {
+			...fundraisingState.current,
+			stage,
+			animationStage: stage,
+			sumGoal: goal + stage * STAGE_GOAL,
+			progressBar: { sumRaised, raised: pastGoal < 0 ? sumRaised : pastGoal % STAGE_GOAL }
+		};
+	}
 
 	async function advanceProgressBar() {
 		if (advancingProgressBar) return;
