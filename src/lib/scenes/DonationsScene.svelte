@@ -104,6 +104,9 @@
 	// passed by the total before dwb catches up
 	const reached = (m: DonationMilestone) => m.isComplete || m.goal <= overview.raised;
 	let activeIndex = $derived(milestones.findIndex((m) => !reached(m)));
+	// reached milestones fade back so the next one stands out; once they're all reached there's
+	// nothing to stand out, so they show at full strength and aren't struck through
+	let allReached = $derived(milestones.length > 0 && activeIndex === -1);
 
 	// the rows are sized in em off the list's font size, which steps down from the max until
 	// nothing overflows. re-fit when the milestones, the next one (it's bold), the column's
@@ -299,10 +302,14 @@
 				<!-- pulled up into the gap under the header: the header's text runs taller than
 				     the logo and donation count above this column -->
 				<div class="-mt-12 flex w-[36rem] shrink-0 flex-col gap-4">
-					<span
-						class="text-2xl tracking-[0.16em] text-ctp-subtext0 uppercase"
-						style:filter={getFiltersStyle()}>Milestones</span
-					>
+					{#key allReached}
+						<span
+							in:fade={{ duration: 400 }}
+							class="text-2xl tracking-[0.16em] text-ctp-subtext0 uppercase"
+							style:filter={getFiltersStyle()}
+							>{allReached ? 'All milestones reached!' : 'Milestones'}</span
+						>
+					{/key}
 					<ul
 						class="-mx-1 flex min-h-0 flex-1 flex-col overflow-hidden p-1"
 						bind:this={milestoneList}
@@ -312,7 +319,7 @@
 							{@const active = i === activeIndex}
 							<li
 								class="relative flex items-center gap-[0.75em] rounded-[0.6em] px-[0.6em] py-[0.3em] transition-opacity duration-500"
-								class:opacity-35={reached(m)}
+								class:opacity-35={!allReached && reached(m)}
 							>
 								{#if active}
 									<div
@@ -330,7 +337,7 @@
 								<span
 									class="min-w-0 grow leading-snug text-white"
 									class:font-bold={active}
-									class:line-through={reached(m)}
+									class:line-through={!allReached && reached(m)}
 								>
 									{m.description}
 								</span>
