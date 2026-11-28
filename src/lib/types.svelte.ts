@@ -172,7 +172,8 @@ export const OverlayScenes = [
 	'BracketScene',
 	'PlayerCardScene',
 	'PlayerListScene',
-	'ThanksScene'
+	'ThanksScene',
+	'TF2Scene'
 ] as const;
 // these weren't updated with the last big changes due to time constraints and relevance to the event format
 export const BrokenOverlayScenes = [
@@ -181,12 +182,22 @@ export const BrokenOverlayScenes = [
 	'ThanksScene'
 ];
 export type OverlayScene = (typeof OverlayScenes)[number];
+// OBS scenes that don't show jtoo, listed so the controls can switch to them too; the overlay stays empty
+export const EmptyOverlayScenes = ['TF2Scene'] as const;
+export type EmptyOverlayScene = (typeof EmptyOverlayScenes)[number];
+export const isEmptyOverlayScene = (s: string): s is EmptyOverlayScene =>
+	(EmptyOverlayScenes as readonly string[]).includes(s);
 // match scenes are built around the players' POVs, so they make no sense over the Idle scene
 export const MatchOverlayScenes = ['DualPovMatchScene', 'SinglePovMatchScene'] as const;
-export type IdleOverlayScene = Exclude<OverlayScene, (typeof MatchOverlayScenes)[number]>;
+export type IdleOverlayScene = Exclude<
+	OverlayScene,
+	(typeof MatchOverlayScenes)[number] | EmptyOverlayScene
+>;
 export const IdleOverlayScenes = OverlayScenes.filter(
 	(s): s is IdleOverlayScene =>
-		!(MatchOverlayScenes as readonly string[]).includes(s) && !BrokenOverlayScenes.includes(s)
+		!(MatchOverlayScenes as readonly string[]).includes(s) &&
+		!isEmptyOverlayScene(s) &&
+		!BrokenOverlayScenes.includes(s)
 );
 
 export type Settings = {
