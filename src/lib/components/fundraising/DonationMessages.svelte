@@ -9,6 +9,7 @@
 	import { cubicInOut } from 'svelte/easing';
 	import { fitItems } from '$lib/fit-text';
 	import { rtdEffectFor, rtdEffectLabel } from '$lib/rtd-effect';
+	import { topDonations } from '$lib/top-donations';
 
 	// two donation cards side by side, filling the size the scene gives them: the top donations
 	// (up to five, as many as fit with their full messages) on the left, the latest on the right
@@ -38,16 +39,11 @@
 	const cursor = () => fundraisingState.current.lastDonationProcessedByMessagesId;
 	let shownCount = $derived(donations.findIndex((d) => d.id === cursor()) + 1);
 	let latest = $derived(shownCount > 0 ? donations[shownCount - 1] : undefined);
-	// the biggest donations shown so far, biggest first (the earliest first on a tie, as the sort
-	// is stable), so none jumps ahead of the latest card while that's still stepping through a
-	// batch. the card shows as many as fit whole
+	// the biggest donations shown so far, with each person's added together. only the ones shown,
+	// so none jumps ahead of the latest card while that's still stepping through a batch. the
+	// card shows as many as fit whole
 	const MAX_TOP = 5;
-	let top = $derived(
-		donations
-			.slice(0, shownCount)
-			.sort((a, b) => b.amount - a.amount)
-			.slice(0, MAX_TOP)
-	);
+	let top = $derived(topDonations(donations.slice(0, shownCount), MAX_TOP));
 
 	let highlightedId = $state('');
 	let highlightTimeout: ReturnType<typeof setTimeout> | undefined;
@@ -236,7 +232,8 @@
 			</div>
 		{/snippet}
 		{@render card(
-			top.map((d) => d.id).join(),
+			// the amounts too, so it also crossfades (and refits) when someone's total goes up
+			top.map((d) => `${d.id}:${d.amount}`).join(),
 			top.length > 1 ? 'Top Donations' : 'Top Donation',
 			false,
 			topContent

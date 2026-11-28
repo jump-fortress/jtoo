@@ -6,6 +6,7 @@
 	import { Dwb } from '$lib/api/dwb/api-dwb';
 	import { getFiltersStyle } from '$lib/filters.svelte';
 	import { fundraisingState, settings } from '$lib/storage.svelte';
+	import { topDonations } from '$lib/top-donations';
 	import type { Donation, DonationMilestone, DonationsOverview } from '$lib/types.svelte';
 	import { onDestroy, onMount } from 'svelte';
 	import RocketProgressBar, { FILL_IN } from '$lib/components/fundraising/RocketProgressBar.svelte';
@@ -68,14 +69,8 @@
 	// the api lists them oldest first
 	// with SHOWN_DONATIONS = 0 this shows all donations
 	let recent = $derived(donations.slice(-SHOWN_DONATIONS).reverse());
-	// the biggest, earliest first on a tie
-	let top = $derived(
-		donations
-			.map((d, i) => ({ d, i }))
-			.sort((a, b) => b.d.amount - a.d.amount || a.i - b.i)
-			.slice(0, TOP_DONATIONS)
-			.map(({ d }) => d)
-	);
+	// the biggest, with each person's donations added together
+	let top = $derived(topDonations(donations, TOP_DONATIONS));
 
 	// the list scrolls up at a steady speed and wraps by one copy's height (its rows plus the
 	// gap before the next copy), so the second copy takes over seamlessly. a js loop instead of
