@@ -63,6 +63,7 @@
 	import { connectGameServer } from '$lib/game-server.svelte';
 	import { syncBracketResults } from '$lib/bracket-live.svelte';
 	import MatchScore from '$lib/components/controls/MatchScore.svelte';
+	import TF2MatchControls from '$lib/components/controls/TF2MatchControls.svelte';
 
 	type Error = { state: boolean; msg: string };
 	import { refreshSchedule, schedule, scheduleDays, scheduleSheetUrl } from '$lib/schedule.svelte';
@@ -341,32 +342,37 @@
 				/>
 			</Group>
 
-			<!-- players: the automations that can change the picks below, a click away -->
-			<Group label="players">
-				{#snippet action()}
-					<AutoToggle
-						setting="selectDuelPlayers"
-						label="auto-select"
-						desc="select the players when a 1v1 race or map pick starts"
-					/>
-					<AutoToggle
-						setting="followRacePlayers"
-						label="filter to current race"
-						desc="list only the current race's players, in race order"
-						ontoggle={() => playerControls.forEach((c) => c?.refresh(true))}
-					/>
-				{/snippet}
-				<!-- their bracket match's score and best of, over the two lists -->
-				<MatchScore />
-				<!-- two equal columns, so both lists' rows are the same width -->
-				<div class="grid grid-cols-2 gap-x-6">
-					<PlayerControl bind:this={playerControls[0]} playerNum={0} />
-					<PlayerControl bind:this={playerControls[1]} playerNum={1} />
-					<!-- disabled since 4 player POV is not implemented yet -->
-					<!-- <PlayerControl player={overlay.current.players[2]} playerNum={2} />
+			<!-- the TF2 scene's teams take the players' place: it isn't a jump race -->
+			{#if overlayScene === 'TF2Scene'}
+				<TF2MatchControls />
+			{:else}
+				<!-- players: the automations that can change the picks below, a click away -->
+				<Group label="players">
+					{#snippet action()}
+						<AutoToggle
+							setting="selectDuelPlayers"
+							label="auto-select"
+							desc="select the players when a 1v1 race or map pick starts"
+						/>
+						<AutoToggle
+							setting="followRacePlayers"
+							label="filter to current race"
+							desc="list only the current race's players, in race order"
+							ontoggle={() => playerControls.forEach((c) => c?.refresh(true))}
+						/>
+					{/snippet}
+					<!-- their bracket match's score and best of, over the two lists -->
+					<MatchScore />
+					<!-- two equal columns, so both lists' rows are the same width -->
+					<div class="grid grid-cols-2 gap-x-6">
+						<PlayerControl bind:this={playerControls[0]} playerNum={0} />
+						<PlayerControl bind:this={playerControls[1]} playerNum={1} />
+						<!-- disabled since 4 player POV is not implemented yet -->
+						<!-- <PlayerControl player={overlay.current.players[2]} playerNum={2} />
 					<PlayerControl player={overlay.current.players[3]} playerNum={3} /> -->
-				</div>
-			</Group>
+					</div>
+				</Group>
+			{/if}
 		</section>
 		<hr class="hr w-full max-w-lg self-center" />
 
@@ -442,10 +448,7 @@
 			</Group>
 
 			<Group label="class">
-				<RadioInputs
-					opts={[...TFClasses]}
-					bind:value={settings.current.tfClass}
-				/>
+				<RadioInputs opts={[...TFClasses]} bind:value={settings.current.tfClass} />
 			</Group>
 
 			<Group label="schedule day">

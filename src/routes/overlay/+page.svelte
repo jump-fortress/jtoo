@@ -10,12 +10,8 @@
 	import TournamentInfoScene from '$lib/scenes/TournamentInfoScene.svelte';
 	import ScheduleScene from '$lib/scenes/ScheduleScene.svelte';
 	import DonationsScene from '$lib/scenes/DonationsScene.svelte';
-	import {
-		OverlayScenes,
-		isEmptyOverlayScene,
-		type EmptyOverlayScene,
-		type OverlayScene
-	} from '$lib/types.svelte';
+	import TF2Scene from '$lib/scenes/TF2Scene.svelte';
+	import { OverlayScenes, type OverlayScene } from '$lib/types.svelte';
 
 	import { KSNWebSocket } from '$lib/websockets/ksn/ws-ksn.svelte';
 	import { ConsoleLive } from '$lib/websockets/console/console-live.svelte';
@@ -91,10 +87,7 @@
 	const isMatchScene = (scene: OverlayScene): scene is MatchSceneName =>
 		scene === 'DualPovMatchScene' || scene === 'SinglePovMatchScene';
 
-	let sceneComponents: Record<
-		Exclude<OverlayScene, '' | MatchSceneName | EmptyOverlayScene>,
-		Component
-	> = {
+	let sceneComponents: Record<Exclude<OverlayScene, '' | MatchSceneName>, Component> = {
 		MapScene,
 		BracketScene,
 		PlayerCardScene,
@@ -103,7 +96,8 @@
 		LeaderboardScene,
 		ScheduleScene,
 		DonationsScene,
-		TournamentInfoScene
+		TournamentInfoScene,
+		TF2Scene
 	};
 
 	let page: OverlayScene = $derived(
@@ -116,7 +110,7 @@
 		<MatchScene single={page === 'SinglePovMatchScene'} />
 	{/if}
 	{#each OverlayScenes as scene, i (i)}
-		{#if scene && page == scene && !isMatchScene(scene) && !isEmptyOverlayScene(scene)}
+		{#if scene && page == scene && !isMatchScene(scene)}
 			{@const SvelteComponent = sceneComponents[scene]}
 			<SvelteComponent />
 		{/if}

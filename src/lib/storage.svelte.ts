@@ -78,7 +78,8 @@ export const defaultOverlay: Overlay = {
 	stage: '',
 	tournament: '',
 	leaderboardView: 'standings',
-	bracket: rjrPlayoffs.id // TEMPORARY: '' after the event
+	bracket: rjrPlayoffs.id, // TEMPORARY: '' after the event
+	tf2Match: { teams: ['', ''], bestOf: 3, maps: [0, 0], scores: [0, 0] }
 };
 
 export const defaultItems: Items = {

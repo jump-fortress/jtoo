@@ -112,6 +112,15 @@ export type Elimination = (typeof Eliminations)[number];
 export const BestOfs = [1, 3, 5] as const;
 export type BestOf = (typeof BestOfs)[number];
 
+// the TF2 scene's teams, left then right as the banner shows them: maps won over the best of,
+// and the current map's score
+export type TF2Match = {
+	teams: [string, string];
+	bestOf: BestOf;
+	maps: [number, number];
+	scores: [number, number];
+};
+
 export type SavedBracket = {
 	id: string;
 	name: string;
@@ -182,21 +191,21 @@ export const BrokenOverlayScenes = [
 	'ThanksScene'
 ];
 export type OverlayScene = (typeof OverlayScenes)[number];
-// OBS scenes that don't show jtoo, listed so the controls can switch to them too; the overlay stays empty
-export const EmptyOverlayScenes = ['TF2Scene'] as const;
-export type EmptyOverlayScene = (typeof EmptyOverlayScenes)[number];
-export const isEmptyOverlayScene = (s: string): s is EmptyOverlayScene =>
-	(EmptyOverlayScenes as readonly string[]).includes(s);
+// scenes over a TF2 game's own HUD, not a jump race: no moving background, and not for the Idle scene
+export const GameOverlayScenes = ['TF2Scene'] as const;
+export type GameOverlayScene = (typeof GameOverlayScenes)[number];
+export const isGameOverlayScene = (s: string): s is GameOverlayScene =>
+	(GameOverlayScenes as readonly string[]).includes(s);
 // match scenes are built around the players' POVs, so they make no sense over the Idle scene
 export const MatchOverlayScenes = ['DualPovMatchScene', 'SinglePovMatchScene'] as const;
 export type IdleOverlayScene = Exclude<
 	OverlayScene,
-	(typeof MatchOverlayScenes)[number] | EmptyOverlayScene
+	(typeof MatchOverlayScenes)[number] | GameOverlayScene
 >;
 export const IdleOverlayScenes = OverlayScenes.filter(
 	(s): s is IdleOverlayScene =>
 		!(MatchOverlayScenes as readonly string[]).includes(s) &&
-		!isEmptyOverlayScene(s) &&
+		!isGameOverlayScene(s) &&
 		!BrokenOverlayScenes.includes(s)
 );
 
@@ -265,6 +274,7 @@ export type Overlay = {
 	miniLeaderboardClearedAt?: number;
 	// time of the controls' last schedule refresh; the overlay re-fetches the sheet when it changes
 	scheduleRefreshedAt?: number;
+	tf2Match: TF2Match; // the TF2 scene's banner
 };
 
 // the event's players and maps, imported from a console player pool and map pool
