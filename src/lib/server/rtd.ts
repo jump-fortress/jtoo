@@ -6,7 +6,7 @@ import { JfRtdWebSocket } from '$lib/websockets/jf-rtd/jf-rtd.svelte';
 
 const jfRtdWs = new JfRtdWebSocket();
 const effectQueue: { effect: string; targets: string[] }[] = [];
-const secondsBetweenEffects = 1;
+const secondsBetweenEffects = 30;
 let processingQueue = false;
 let connectedToken: string | undefined;
 
