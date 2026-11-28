@@ -320,7 +320,20 @@
 				>
 					<!-- also under fundraising and in the page's automation section -->
 					<Checkbox desc="enable fundraising RTD" setting="enableFundraisingRtd" />
-					<RtdServerPicker />
+					<!-- the picker is under advanced settings, so where effects go is shown here -->
+					<span class="text-ctp-subtext0">
+						RTD effects go to:
+						{#if settings.current.rtdTargetServers.length}
+							<span class="text-ctp-text {settings.current.monoFont}">
+								{settings.current.rtdTargetServers.join(', ')}
+							</span>
+						{:else}
+							<span class="text-ctp-text">all servers</span>
+						{/if}
+					</span>
+					{#snippet advanced()}
+						<RtdServerPicker />
+					{/snippet}
 				</ConnectionPanel>
 			{:else if openStatus === 'fundraising'}
 				<SetFundraisingEvent>
