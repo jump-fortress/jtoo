@@ -17,11 +17,11 @@
 	const EVENT_NAME = 'Jump4Charity';
 	const CHARITY = 'Doctors Without Borders';
 	// the latest donations, scrolled through in a loop when they don't fit the column
-	const SHOWN_DONATIONS = 20;
+	const SHOWN_DONATIONS = 0;
 	const SCROLL_PX_PER_SECOND = 40;
 	const TOP_DONATIONS = 5;
 	// every milestone is shown, at the biggest text size (px) that fits them all in the column
-	const MILESTONE_SIZE = { max: 30, min: 12 };
+	const MILESTONE_SIZE = { max: 30, min: 15 };
 
 	// MARK: data
 	let overview: DonationsOverview = $state({ goal: 0, raised: 0, donationCount: 0 });
@@ -66,6 +66,7 @@
 
 	// MARK: donations
 	// the api lists them oldest first
+	// with SHOWN_DONATIONS = 0 this shows all donations
 	let recent = $derived(donations.slice(-SHOWN_DONATIONS).reverse());
 	// the biggest, earliest first on a tie
 	let top = $derived(
@@ -295,7 +296,9 @@
 
 			<!-- MARK: milestones -->
 			{#if milestones.length}
-				<div class="flex w-[36rem] shrink-0 flex-col gap-4">
+				<!-- pulled up into the gap under the header: the header's text runs taller than
+				     the logo and donation count above this column -->
+				<div class="-mt-12 flex w-[36rem] shrink-0 flex-col gap-4">
 					<span
 						class="text-2xl tracking-[0.16em] text-ctp-subtext0 uppercase"
 						style:filter={getFiltersStyle()}>Milestones</span
