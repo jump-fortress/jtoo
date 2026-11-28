@@ -8,6 +8,7 @@
 	import { settings } from '$lib/storage.svelte';
 	import { poolPlayers } from '$lib/console-pools.svelte';
 	import { getPlayer } from '$lib/util';
+	import { classRank } from '$lib/types.svelte';
 	import { fade } from 'svelte/transition';
 
 	const EVENT_NAME = 'Jump4Charity';
@@ -35,7 +36,7 @@
 			.map((id) => getPlayer(id))
 			.filter((p) => p.name)
 			.map((p) => {
-				const rank = p.rank?.[tfClass];
+				const rank = classRank(p, tfClass);
 				return {
 					player: p,
 					rank: rank?.rank || null,
@@ -152,7 +153,7 @@
 								class="shrink-0 text-2xl font-semibold text-ctp-lavender tabular-nums {mono}"
 								style:filter={getFiltersStyle()}
 							>
-								{rank === null ? '–' : points.toLocaleString('en-US')}
+								{rank === null ? '–' : Math.round(points).toLocaleString('en-US')}
 							</span>
 						</span>
 

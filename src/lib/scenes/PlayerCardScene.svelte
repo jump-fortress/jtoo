@@ -8,7 +8,7 @@
 	import { csToFormattedTime, getMap, getPlayer, secondsToCs } from '$lib/util';
 	import { poolMaps } from '$lib/console-pools.svelte';
 	import { mapName, seriesOf, teamText, type Actor } from '$lib/map-picks';
-	import type { Player } from '$lib/types.svelte';
+	import { classRank, type Player } from '$lib/types.svelte';
 	import type { KSNWebSocket } from '$lib/websockets/ksn/ws-ksn.svelte';
 	import { getContext, onMount } from 'svelte';
 	import { fade } from 'svelte/transition';
@@ -190,7 +190,7 @@
 <!-- a player's avatar, name and flag, with their stats in the same order on both sides -->
 {#snippet PlayerInfo(side: Actor)}
 	{@const player = players[side]}
-	{@const rank = player.rank?.[tfClass]}
+	{@const rank = classRank(player, tfClass)}
 	{@const right = side === 'B'}
 	<div class="flex min-w-0 items-center gap-6 {right ? 'flex-row-reverse text-right' : ''}">
 		{#if player.name}
@@ -236,8 +236,11 @@
 				<span class="text-xl text-ctp-subtext0" style:filter={getFiltersStyle()}>
 					{[
 						rank?.title,
-						rank?.points ? `${rank.points.toLocaleString('en-US')} points` : '',
-						player.rank?.overall?.rank ? `#${player.rank.overall.rank} overall` : ''
+						rank?.points ? `${Math.round(rank.points).toLocaleString('en-US')} points` : '',
+						// already the main stat when the class is overall
+						tfClass !== 'overall' && player.rank?.overall?.rank
+							? `#${player.rank.overall.rank} overall`
+							: ''
 					]
 						.filter(Boolean)
 						.join(' · ')}

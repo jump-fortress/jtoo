@@ -443,7 +443,7 @@
 
 			<Group label="class">
 				<RadioInputs
-					opts={TFClasses.filter((c) => c !== 'overall')}
+					opts={[...TFClasses]}
 					bind:value={settings.current.tfClass}
 				/>
 			</Group>

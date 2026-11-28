@@ -11,6 +11,18 @@ export type TFClass = (typeof TFClasses)[number];
 
 export type Rank = { points: number; rank: number; title: string | null };
 
+/**
+ * A player's rank in a class. Tempus gives overall ranks no title, so overall takes the title of
+ * the player's better-ranked class. a rank of 0 is unranked
+ */
+export function classRank(player: Player, tfClass: TFClass): Rank | undefined {
+	const rank = player.rank?.[tfClass];
+	if (!rank || tfClass !== 'overall') return rank;
+	const ranked = [player.rank?.soldier, player.rank?.demoman].filter((r) => r?.rank);
+	const best = ranked.sort((a, b) => a!.rank - b!.rank)[0];
+	return { ...rank, title: best?.title ?? null };
+}
+
 export const Divisions = ['wood', 'steel', 'bronze', 'silver', 'gold', 'platinum', 'diamond'];
 export type Division = (typeof Divisions)[number];
 
@@ -205,7 +217,7 @@ export type Settings = {
 	useDummyData: boolean; // show made-up race and tournament data instead of the console's
 	timerDelayMs: number; // the overlay shows race updates this late, to match the in-game spectator
 	playerSwitchDelayMs: number; // the overlay switches players this late, to match the in-game spectator
-	tfClass: Exclude<TFClass, 'overall'>; // the class shown on player cards and lists
+	tfClass: TFClass; // the class shown on player cards and lists
 	scheduleDay: number; // index into scheduleDays, the sheet tab the schedule scene reads
 	jfRelayWebSocketToken: string;
 	jfGameServerToken: string; // the game server's console token, which RTD effects are sent with
