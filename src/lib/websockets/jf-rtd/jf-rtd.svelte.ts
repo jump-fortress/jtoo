@@ -54,6 +54,10 @@ export class JfRtdWebSocket {
 		});
 	}
 
+	close() {
+		this._ws?.close();
+	}
+
 	addEventListener(
 		type: keyof WebSocketEventMap,
 		listener: (this: WebSocket, ev: Event | CloseEvent | MessageEvent<any>) => any,

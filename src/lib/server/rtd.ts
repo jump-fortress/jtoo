@@ -1,51 +1,52 @@
 import { sleep } from '$lib/util';
 import { JfRtdWebSocket } from '$lib/websockets/jf-rtd/jf-rtd.svelte';
 
-// the game server connection RTD effects go out on: one per server process, shared by the
-// connection check (/api/rtd) and the effects (/api/rtd/[effect])
+// the game server connection RTD effects go out on. each request opens and closes its own:
+// cloudflare doesn't let a request use a socket another one opened. nothing is queued here
+// either, as work left running after a response can be dropped: the controls space the effects
+// out (see fundraising-rtd)
 
-const jfRtdWs = new JfRtdWebSocket();
-const effectQueue: { effect: string; targets: string[] }[] = [];
-const secondsBetweenEffects = 30;
-let processingQueue = false;
-let connectedToken: string | undefined;
+// how long to wait for the game server to confirm a close
+const closeTimeoutMs = 3000;
 
-/** Connects to the game server with this token if it isn't already. False if the token's refused. */
-export async function connectGameServer(token: string): Promise<boolean> {
-	// a new token (e.g. a corrected one) needs a new connection, even if the old one is still open
-	const tokenChanged = token !== connectedToken;
-	if (!tokenChanged && jfRtdWs.wsState === WebSocket.OPEN) return true;
-
-	if (tokenChanged || jfRtdWs.wsState !== WebSocket.CONNECTING) {
-		connectedToken = token;
-		jfRtdWs.connect(token);
-	}
-
-	return new Promise<boolean>((res) => {
-		jfRtdWs.addEventListener('open', () => res(true));
-		jfRtdWs.addEventListener('error', () => res(false));
-		jfRtdWs.addEventListener('close', () => res(false));
-	});
+/** Whether the game server accepts this token. */
+export async function checkGameServer(token: string): Promise<boolean> {
+	const ws = await openSocket(token);
+	if (!ws) return false;
+	await closeSocket(ws);
+	return true;
 }
 
 /**
- * Sends the effect to the servers with these tags (every server without any), once the ones
- * before it are out, a few seconds apart.
+ * Sends the effect to the servers with these tags (every server without any), straight away.
+ * False if the token's refused.
  */
-export function queueRtdEffect(effect: string, targets: string[] = []) {
-	effectQueue.push({ effect, targets });
-	processQueue();
+export async function sendRtdEffect(
+	token: string,
+	effect: string,
+	targets: string[] = []
+): Promise<boolean> {
+	const ws = await openSocket(token);
+	if (!ws) return false;
+	ws.sendRtdEffect(effect, targets);
+	await closeSocket(ws);
+	return true;
 }
 
-async function processQueue() {
-	if (processingQueue) return;
+async function openSocket(token: string): Promise<JfRtdWebSocket | undefined> {
+	const ws = new JfRtdWebSocket();
+	ws.connect(token);
+	const opened = await new Promise<boolean>((res) => {
+		ws.addEventListener('open', () => res(true));
+		ws.addEventListener('error', () => res(false));
+		ws.addEventListener('close', () => res(false));
+	});
+	return opened ? ws : undefined;
+}
 
-	processingQueue = true;
-	while (effectQueue.length > 0) {
-		const { effect, targets } = effectQueue.shift()!;
-		jfRtdWs.sendRtdEffect(effect, targets);
-		await sleep(secondsBetweenEffects * 1000);
-	}
-
-	processingQueue = false;
+// waits for the close, so the effect sent before it is out before the request ends
+async function closeSocket(ws: JfRtdWebSocket) {
+	const closed = new Promise<void>((res) => ws.addEventListener('close', () => res()));
+	ws.close();
+	await Promise.race([closed, sleep(closeTimeoutMs)]);
 }

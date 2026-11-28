@@ -3,6 +3,10 @@ import { gameServerToken, updateGameServerStatus } from '$lib/game-server.svelte
 import { settings } from '$lib/storage.svelte';
 import { rtdEffectFor } from '$lib/rtd-effect';
 import type { Donation } from '$lib/types.svelte';
+import { sleep } from '$lib/util';
+
+// the least time between effects, whichever servers they go to
+const secondsBetweenEffects = 30;
 
 /**
  * Sends an RTD effect to the game for each new donation of $20 or more: the one the message
@@ -30,9 +34,9 @@ export function watchRtdDonations(): () => void {
 	});
 
 	/**
-	 * Sends the effects of new donations in order, one request at a time. Only one loop runs:
-	 * donations that arrive while it's sending are picked up by it, not by a second loop that
-	 * would send the same effects again.
+	 * Sends the effects of new donations in order, at least secondsBetweenEffects apart. Only one
+	 * loop runs: donations that arrive while it's sending or waiting are picked up by it, not by a
+	 * second loop that would send the same effects again.
 	 */
 	async function processNewDonations() {
 		if (processing) return;
@@ -42,12 +46,20 @@ export function watchRtdDonations(): () => void {
 			while (pending.length > 0) {
 				for (const d of pending) {
 					// console.log(d);
+					const rtd = rtdEffectFor(d);
+					if (rtd) await waitForNextEffect();
 					// a restarted watcher has its own loop
 					if (stopped) return;
-					// marked before sending, so a donation never fires twice
+					// marked before sending, so a donation never fires twice, but after the wait,
+					// so one that's still waiting isn't skipped by a reload
 					setCursor(d.id);
-					const rtd = rtdEffectFor(d);
-					if (rtd) await sendRtdEffect(rtd.effect);
+					if (rtd) {
+						// saved before sending too, in case the page reloads before the response
+						setLastEffectAt(Date.now());
+						await sendRtdEffect(rtd.effect);
+						// the effect went out at some point during the request: count from its end
+						setLastEffectAt(Date.now());
+					}
 				}
 				// donations that came in while effects were being sent
 				pending = unprocessed(latestDonations);
@@ -95,6 +107,42 @@ function setCursor(id: string) {
 		localStorage.setItem(CURSOR_KEY, id);
 	} catch {
 		// storage unavailable: a reload may fire the latest donations again
+	}
+}
+
+// when the last effect was sent. saved, so a reload doesn't cut the wait short, and kept here as
+// well in case storage is unavailable
+const LAST_EFFECT_KEY = 'lastRtdEffectSentAt';
+let lastEffectAt = 0;
+
+function getLastEffectAt(): number {
+	try {
+		return Math.max(lastEffectAt, Number(localStorage.getItem(LAST_EFFECT_KEY)) || 0);
+	} catch {
+		return lastEffectAt;
+	}
+}
+
+function setLastEffectAt(time: number) {
+	lastEffectAt = time;
+	try {
+		localStorage.setItem(LAST_EFFECT_KEY, String(time));
+	} catch {
+		// storage unavailable: a reload may cut the wait short
+	}
+}
+
+/** Waits until it's been secondsBetweenEffects since the last effect. */
+async function waitForNextEffect() {
+	// checked again after each wait: a stopped watcher's last request can end during it, which
+	// moves the time on
+	for (;;) {
+		const now = Date.now();
+		// the clock was set back: wait from now, rather than until it catches up
+		if (getLastEffectAt() > now) setLastEffectAt(now);
+		const remaining = getLastEffectAt() + secondsBetweenEffects * 1000 - now;
+		if (remaining <= 0) return;
+		await sleep(remaining);
 	}
 }
 

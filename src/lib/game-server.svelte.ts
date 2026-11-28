@@ -1,8 +1,8 @@
 import { settings } from '$lib/storage.svelte';
 import type { FeedState } from '$lib/websockets/console/console-live.svelte';
 
-// the game server connection RTD effects go out on. it's held by the sveltekit server, not the
-// page, so its status here is what the last request to it found
+// the game server connection RTD effects go out on. the sveltekit server opens one for each
+// request, so its status here is what the last request found
 
 export const gameServer = $state<{ state: FeedState; error: string }>({
 	state: 'closed',
@@ -20,7 +20,7 @@ export async function updateGameServerStatus(resp: Response) {
 	}
 }
 
-/** Connects the sveltekit server to the game server with the saved token. */
+/** Checks the sveltekit server can connect to the game server with the saved token. */
 export async function connectGameServer() {
 	const token = settings.current.jfGameServerToken.trim();
 	if (!token) {

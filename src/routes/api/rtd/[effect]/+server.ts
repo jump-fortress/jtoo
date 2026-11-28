@@ -1,4 +1,4 @@
-import { connectGameServer, queueRtdEffect } from '$lib/server/rtd';
+import { sendRtdEffect } from '$lib/server/rtd';
 import { rtdEffects } from '$lib/websockets/jf-rtd/jf-rtd.svelte';
 import type { RequestHandler } from '@sveltejs/kit';
 
@@ -19,10 +19,9 @@ export const GET: RequestHandler = async ({ params, url }) => {
 		return new Response(`invalid server tag in '${targets.join(',')}'`, { status: 400 });
 	}
 
-	if (!(await connectGameServer(token))) {
+	if (!(await sendRtdEffect(token, effect, targets))) {
 		return new Response('invalid token', { status: 401 });
 	}
 
-	queueRtdEffect(effect, targets);
 	return new Response(null, { status: 204 });
 };
