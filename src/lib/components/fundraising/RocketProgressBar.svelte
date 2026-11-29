@@ -19,9 +19,10 @@
 
 	// the rocket bar: fills to the event's goal, then to every further 1000, flipping direction
 	// and setting off an explosion each time it fills. its progress lives in fundraisingState,
-	// so every scene showing it picks up where the last one left off
-	let { overview, class: className = '' }: { overview: DonationsOverview; class?: string } =
-		$props();
+	// so every scene showing it picks up where the last one left off. with extendGoal off it stays
+	// full once the event's goal is reached, while the saved progress still moves on
+	type Props = { overview: DonationsOverview; extendGoal?: boolean; class?: string };
+	let { overview, extendGoal = true, class: className = '' }: Props = $props();
 
 	// how much further each goal after the event's own is
 	const STAGE_GOAL = 1000;
@@ -45,6 +46,8 @@
 		(fundraisingState.current.progressBar.raised / currentGoal) * 100
 	);
 	const isStageEven = $derived(fundraisingState.current.stage % 2 === 0);
+	const full = $derived(!extendGoal && fundraisingState.current.stage > 0);
+	const shownPercentage = $derived(full ? 100 : goalPercentage % 100);
 
 	// runs on new overviews only, not on every step of the loop it starts
 	$effect(() => {
@@ -88,10 +91,13 @@
 			fundraisingState.current.progressBar.sumRaised++;
 			fundraisingState.current.progressBar.raised++;
 			if (goalPercentage === 100) {
-				if (explosionLeft) explosionLeft.src = emptyImage;
-				if (explosionRight) explosionRight.src = emptyImage;
-				const exploding = isStageEven ? explosionRight : explosionLeft;
-				if (exploding) exploding.src = explosion;
+				// a bar that's already full has nothing more to set off
+				if (!full) {
+					if (explosionLeft) explosionLeft.src = emptyImage;
+					if (explosionRight) explosionRight.src = emptyImage;
+					const exploding = isStageEven ? explosionRight : explosionLeft;
+					if (exploding) exploding.src = explosion;
+				}
 
 				fundraisingState.current.stage++;
 				fundraisingState.current.animationStage = fundraisingState.current.stage;
@@ -114,10 +120,10 @@
 	></div>
 	<div
 		class="relative h-full w-full overflow-hidden rounded-md
-        {isStageEven ? '' : 'rotate-y-180'}"
+        {full || isStageEven ? '' : 'rotate-y-180'}"
 	>
 		<div
-			style="width: {(goalPercentage % 100) * intro.current}%"
+			style="width: {shownPercentage * intro.current}%"
 			class="flex h-full justify-end overflow-hidden"
 		>
 			<div
